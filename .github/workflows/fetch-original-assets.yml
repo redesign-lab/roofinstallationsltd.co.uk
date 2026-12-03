@@ -13,13 +13,19 @@ on:
       - '.github/workflows/fetch-original-assets.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   fetch:
     name: Download original images from the live site
     runs-on: ubuntu-latest
     steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          ref: arena/69f44d9e-roofinstallationsltd-co-uk
+          persist-credentials: true
+
       - name: Download originals
         run: |
           set -uo pipefail
@@ -85,10 +91,17 @@ jobs:
           echo "--- file types ---"
           file out/* || true
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: original-site-assets
-          path: out/
-          if-no-files-found: error
-          retention-days: 7
+      - name: Commit originals to the branch
+        run: |
+          set -euo pipefail
+          mkdir -p _original_assets
+          cp -a out/. _original_assets/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add _original_assets
+          if git diff --cached --quiet; then
+            echo 'Nothing to commit'
+            exit 0
+          fi
+          git commit -m 'chore: collect original site assets (temporary)'
+          git push origin HEAD:arena/69f44d9e-roofinstallationsltd-co-uk
